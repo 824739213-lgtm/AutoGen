@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoGen · 全球车型世代百科</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{min-height:100vh;background:linear-gradient(to top,#000 0%,#000814 20%,#001d3d 50%,#003566 80%,#00456e 100%);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue','PingFang SC','Microsoft YaHei',sans-serif;color:#fff;overflow-x:hidden}
+        .container{max-width:692px;margin:0 auto;padding:0 16px;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+        .logo-area{margin-top:10vh;text-align:center;transition:all .5s cubic-bezier(.4,0,.2,1)}.logo-area.collapsed{margin-top:20px}
+        .logo-area h1{font-size:58px;font-weight:700;letter-spacing:-2px;background:linear-gradient(135deg,#4fc3f7 0%,#0288d1 30%,#7c4dff 60%,#e040fb 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;transition:font-size .5s cubic-bezier(.4,0,.2,1)}.logo-area.collapsed h1{font-size:28px}
+        .logo-area p{font-size:15px;color:rgba(255,255,255,.45);font-weight:300;margin-top:6px;transition:all .5s}.logo-area .sub{font-size:12px;color:rgba(255,255,255,.25);margin-top:4px;transition:all .5s}.logo-area.collapsed p,.logo-area.collapsed .sub{font-size:0;opacity:0;height:0;margin:0;overflow:hidden}
+        .search-wrapper{width:100%;max-width:584px;margin-top:28px;position:relative;transition:margin-top .5s cubic-bezier(.4,0,.2,1)}.search-wrapper.collapsed{margin-top:12px}
+        .search-box{width:100%;position:relative;border-radius:24px;background:rgba(255,255,255,.08);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.12);transition:all .3s;box-shadow:0 2px 8px rgba(0,0,0,.2)}.search-box:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);box-shadow:0 4px 16px rgba(0,0,0,.3)}.search-box:focus-within{background:rgba(255,255,255,.14);border-color:rgba(79,195,247,.4);box-shadow:0 4px 20px rgba(79,195,247,.15)}
+        .search-icon{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:rgba(255,255,255,.4)}
+        .search-input{width:100%;padding:14px 90px 14px 48px;background:0 0;border:none;outline:0;font-size:16px;color:#fff;font-family:inherit}.search-input::placeholder{color:rgba(255,255,255,.3)}
+        .btn-group{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;gap:4px;align-items:center}
+        .icon-btn{width:34px;height:34px;border-radius:50%;border:none;background:transparent;color:rgba(255,255,255,.4);cursor:pointer;display:none;align-items:center;justify-content:center;font-size:16px;transition:all .2s;-webkit-tap-highlight-color:transparent}.icon-btn:hover{background:rgba(255,255,255,.1);color:rgba(255,255,255,.7)}.icon-btn:active{transform:scale(.92)}.icon-btn.visible{display:flex}
+        .search-go{background:rgba(79,195,247,.2)!important;color:rgba(79,195,247,.8)!important;display:flex!important}.search-go:hover{background:rgba(79,195,247,.35)!important}
+        .suggestions{position:absolute;top:calc(100% + 6px);left:0;right:0;background:rgba(15,23,42,.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:16px;border:1px solid rgba(255,255,255,.1);overflow:hidden;overflow-y:auto;max-height:360px;display:none;z-index:100;box-shadow:0 8px 32px rgba(0,0,0,.4)}.suggestions.active{display:block;animation:dropIn .25s cubic-bezier(.4,0,.2,1)}
+        @keyframes dropIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+        .sug-item{padding:12px 18px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .15s;font-size:14px;color:rgba(255,255,255,.8);-webkit-tap-highlight-color:transparent}.sug-item:hover,.sug-item:active{background:rgba(255,255,255,.08)}.sug-item .si{font-size:15px;opacity:.5;width:22px;text-align:center;flex-shrink:0}.sug-item .st{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sug-item .sb{margin-left:auto;font-size:11px;color:rgba(255,255,255,.3);background:rgba(255,255,255,.06);padding:2px 8px;border-radius:10px;white-space:nowrap;flex-shrink:0}
+        .sug-header{padding:8px 18px 4px;font-size:11px;color:rgba(255,255,255,.25);letter-spacing:1px}
+        .hot-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;justify-content:center;max-width:584px;transition:all .5s}.hot-tags.hidden{opacity:0;height:0;margin:0;overflow:hidden;pointer-events:none}
+        .hot-tag{padding:7px 14px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.55);font-size:12px;cursor:pointer;transition:all .2s;-webkit-tap-highlight-color:transparent}.hot-tag:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.18);color:rgba(255,255,255,.9);transform:translateY(-1px)}
+        .stats{text-align:center;margin-top:14px;font-size:11px;color:rgba(255,255,255,.18);transition:all .5s}.stats.hidden{opacity:0;height:0;margin:0;overflow:hidden}
+        .results-area{width:100%;max-width:584px;margin-top:20px;padding-bottom:60px}
+        .bubble-container{animation:bubbleIn .5s cubic-bezier(.175,.885,.32,1.275)}@keyframes bubbleIn{from{opacity:0;transform:translateY(20px) scale(.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+        .query-bubble{display:flex;justify-content:flex-end;margin-bottom:14px}.query-bubble .bubble{background:linear-gradient(135deg,#0b84fe,#007aff);padding:10px 16px;border-radius:18px 18px 4px 18px;max-width:70%;font-size:15px;line-height:1.4;box-shadow:0 2px 12px rgba(11,132,254,.3)}
+        .response-bubble{display:flex;justify-content:flex-start;margin-bottom:20px}.response-bubble .bubble{background:rgba(255,255,255,.1);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.08);padding:0;border-radius:4px 20px 20px 20px;max-width:100%;width:100%;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.2)}
+        .car-header{padding:20px 20px 14px;border-bottom:1px solid rgba(255,255,255,.06)}.car-name{font-size:20px;font-weight:600;margin-bottom:3px;line-height:1.3}.car-brand{font-size:12px;color:rgba(255,255,255,.4)}.car-summary{font-size:13px;color:rgba(255,255,255,.45);margin-top:8px;line-height:1.55}
+        .timeline{padding:6px 0}.gen-item{padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.04);transition:background .2s}.gen-item:last-child{border-bottom:none}.gen-item:hover{background:rgba(255,255,255,.03)}
+        .gen-top{display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}.gen-badge{padding:2px 9px;border-radius:10px;font-size:10px;font-weight:600;white-space:nowrap;letter-spacing:.3px}.gen-badge.cur{background:linear-gradient(135deg,#34c759,#30d158);color:#003d0e}.gen-badge.old{background:rgba(255,255,255,.08);color:rgba(255,255,255,.5)}.gen-badge.upcoming{background:linear-gradient(135deg,#ff9f0a,#ff6723);color:#3d1e00}
+        .gen-year{font-size:18px;font-weight:600}.gen-yr{font-size:11px;color:rgba(255,255,255,.3);margin-left:auto}.gen-nm{font-size:13px;color:rgba(255,255,255,.6);font-weight:500;margin-bottom:8px}
+        .gen-updates{display:flex;flex-direction:column;gap:4px}.upd{display:flex;align-items:flex-start;gap:7px;font-size:12.5px;color:rgba(255,255,255,.5);line-height:1.45}.upd-dot{width:4px;height:4px;border-radius:50%;background:rgba(79,195,247,.5);margin-top:6px;flex-shrink:0}
+        .brand-link{padding:14px 20px;border-top:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:10px}.brand-link a{color:rgba(79,195,247,.8);font-size:13px;text-decoration:none;transition:color .2s;word-break:break-all}.brand-link a:hover{color:#4fc3f7;text-decoration:underline}.brand-link .bl-icon{font-size:14px}
+        .no-result .bubble{padding:24px;text-align:center}.nr-icon{font-size:44px;margin-bottom:10px}.nr-text{font-size:14px;color:rgba(255,255,255,.5)}.nr-hint{font-size:12px;color:rgba(255,255,255,.25);margin-top:8px;line-height:1.6}
+        .loading-dots{display:flex;gap:4px;padding:16px 20px}.loading-dots span{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3);animation:lb 1.4s infinite ease-in-out both}.loading-dots span:nth-child(1){animation-delay:-.32s}.loading-dots span:nth-child(2){animation-delay:-.16s}@keyframes lb{0%,80%,100%{transform:scale(.6);opacity:.3}40%{transform:scale(1);opacity:1}}
+        ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:0 0}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
+        .footer{position:fixed;bottom:0;left:0;right:0;text-align:center;padding:10px;font-size:10px;color:rgba(255,255,255,.12);background:linear-gradient(to top,rgba(0,0,0,.6),transparent);pointer-events:none}
+        @media(max-width:600px){.logo-area h1{font-size:40px}.logo-area.collapsed h1{font-size:24px}.logo-area{margin-top:6vh}}
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="logo-area" id="logoArea"><h1>AutoGen</h1><p>搜索任意车型 · 探索每一代的演变历程</p><div class="sub">覆盖1886年至2027年 · 经典车型完整世代 + 新能源逐年改款</div></div>
+    <div class="search-wrapper" id="searchWrapper"><div class="search-box"><svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input type="text" class="search-input" id="si" placeholder="输入车型，如 911、Model Y、思域、比亚迪汉..." autocomplete="off"><div class="btn-group"><button class="icon-btn" id="clearBtn">✕</button><button class="icon-btn search-go" id="goBtn">→</button></div></div><div class="suggestions" id="sg"></div></div>
+    <div class="hot-tags" id="hotTags">
+        <span class="hot-tag" data-k="Porsche 911">🏎️ 保时捷911</span>
+        <span class="hot-tag" data-k="Honda Civic">🔥 本田思域</span>
+        <span class="hot-tag" data-k="BMW 3 Series">🔥 宝马3系</span>
+        <span class="hot-tag" data-k="Ford Mustang">福特野马</span>
+        <span class="hot-tag" data-k="Chevrolet Corvette">克尔维特</span>
+        <span class="hot-tag" data-k="Nissan GT-R">日产GT-R</span>
+        <span class="hot-tag" data-k="Tesla Model Y">⚡ Model Y</span>
+        <span class="hot-tag" data-k="BYD Qin Plus">🇨🇳 秦PLUS</span>
+        <span class="hot-tag" data-k="Xiaomi SU7">🇨🇳 小米SU7</span>
+        <span class="hot-tag" data-k="AITO M7">🇨🇳 问界M7</span>
+        <span class="hot-tag" data-k="Toyota Camry">丰田凯美瑞</span>
+        <span class="hot-tag" data-k="Mercedes S-Class">奔驰S级</span>
+        <span class="hot-tag" data-k="Volkswagen Golf">大众高尔夫</span>
+        <span class="hot-tag" data-k="Toyota Land Cruiser">丰田陆巡</span>
+        <span class="hot-tag" data-k="Land Rover Defender">路虎卫士</span>
+    </div>
+    <div class="stats" id="statsDiv">收录 <span id="tc">0</span> 款车型 · 经典车完整世代 + 新能源逐年款</div>
+    <div class="results-area" id="ra"></div>
+</div>
+<div class="footer">数据仅供参考 · AutoGen</div>
+<script>
+const B={"Toyota":{c:"丰田",u:"https://www.toyota.com",f:"🇯🇵"},"Honda":{c:"本田",u:"https://www.honda.com",f:"🇯🇵"},"Nissan":{c:"日产",u:"https://www.nissan-global.com",f:"🇯🇵"},"Mazda":{c:"马自达",u:"https://www.mazda.com",f:"🇯🇵"},"Subaru":{c:"斯巴鲁",u:"https://www.subaru.com",f:"🇯🇵"},"Mitsubishi":{c:"三菱",u:"https://www.mitsubishi-motors.com",f:"🇯🇵"},"Lexus":{c:"雷克萨斯",u:"https://www.lexus.com",f:"🇯🇵"},"Suzuki":{c:"铃木",u:"https://www.suzuki.com",f:"🇯🇵"},"BMW":{c:"宝马",u:"https://www.bmw.com",f:"🇩🇪"},"Mercedes-Benz":{c:"奔驰",u:"https://www.mercedes-benz.com",f:"🇩🇪"},"Audi":{c:"奥迪",u:"https://www.audi.com",f:"🇩🇪"},"Volkswagen":{c:"大众",u:"https://www.volkswagen.com",f:"🇩🇪"},"Porsche":{c:"保时捷",u:"https://www.porsche.com",f:"🇩🇪"},"Ford":{c:"福特",u:"https://www.ford.com",f:"🇺🇸"},"Chevrolet":{c:"雪佛兰",u:"https://www.chevrolet.com",f:"🇺🇸"},"Tesla":{c:"特斯拉",u:"https://www.tesla.com",f:"🇺🇸"},"Jeep":{c:"吉普",u:"https://www.jeep.com",f:"🇺🇸"},"Dodge":{c:"道奇",u:"https://www.dodge.com",f:"🇺🇸"},"Rivian":{c:"Rivian",u:"https://www.rivian.com",f:"🇺🇸"},"Lucid":{c:"Lucid",u:"https://www.lucidmotors.com",f:"🇺🇸"},"Hyundai":{c:"现代",u:"https://www.hyundai.com",f:"🇰🇷"},"Kia":{c:"起亚",u:"https://www.kia.com",f:"🇰🇷"},"Volvo":{c:"沃尔沃",u:"https://www.volvocars.com",f:"🇸🇪"},"Ferrari":{c:"法拉利",u:"https://www.ferrari.com",f:"🇮🇹"},"Lamborghini":{c:"兰博基尼",u:"https://www.lamborghini.com",f:"🇮🇹"},"Maserati":{c:"玛莎拉蒂",u:"https://www.maserati.com",f:"🇮🇹"},"Alfa Romeo":{c:"阿尔法·罗密欧",u:"https://www.alfaromeo.com",f:"🇮🇹"},"Land Rover":{c:"路虎",u:"https://www.landrover.com",f:"🇬🇧"},"Aston Martin":{c:"阿斯顿·马丁",u:"https://www.astonmartin.com",f:"🇬🇧"},"McLaren":{c:"迈凯伦",u:"https://www.mclaren.com",f:"🇬🇧"},"Bentley":{c:"宾利",u:"https://www.bentleymotors.com",f:"🇬🇧"},"Rolls-Royce":{c:"劳斯莱斯",u:"https://www.rolls-roycemotorcars.com",f:"🇬🇧"},"Jaguar":{c:"捷豹",u:"https://www.jaguar.com",f:"🇬🇧"},"MINI":{c:"MINI",u:"https://www.mini.com",f:"🇬🇧"},"Lotus":{c:"路特斯",u:"https://www.lotuscars.com",f:"🇬🇧"},"BYD":{c:"比亚迪",u:"https://www.byd.com",f:"🇨🇳"},"NIO":{c:"蔚来",u:"https://www.nio.com",f:"🇨🇳"},"Xpeng":{c:"小鹏",u:"https://www.xpeng.com",f:"🇨🇳"},"Li Auto":{c:"理想",u:"https://www.lixiang.com",f:"🇨🇳"},"Zeekr":{c:"极氪",u:"https://www.zeekr.com",f:"🇨🇳"},"Huawei":{c:"华为/问界",u:"https://www.aito.com",f:"🇨🇳"},"Xiaomi":{c:"小米汽车",u:"https://www.xiaomi.com",f:"🇨🇳"},"GAC":{c:"广汽埃安",u:"https://www.gac-aion.com",f:"🇨🇳"},"Changan":{c:"长安",u:"https://www.changan.com.cn",f:"🇨🇳"},"GWM":{c:"长城",u:"https://www.gwm.com.cn",f:"🇨🇳"},"Geely":{c:"吉利",u:"https://www.geely.com",f:"🇨🇳"},"Hongqi":{c:"红旗",u:"https://www.hongqi.com.cn",f:"🇨🇳"},"Chery":{c:"奇瑞",u:"https://www.chery.cn",f:"🇨🇳"},"Bugatti":{c:"布加迪",u:"https://www.bugatti.com",f:"🇫🇷"},"Koenigsegg":{c:"柯尼塞格",u:"https://www.koenigsegg.com",f:"🇸🇪"},"Peugeot":{c:"标致",u:"https://www.peugeot.com",f:"🇫🇷"},"Renault":{c:"雷诺",u:"https://www.renault.com",f:"🇫🇷"}};
+const D={};function $(k,b,cn,s,g){D[k]={b,cn,s,g};}
+
+// ===================== 经典车型 完整世代 =====================
+
+// === Porsche 911 完整8代+预告 ===
+$("Porsche 911","Porsche","保时捷911","汽车史上最标志性跑车，后置发动机后驱布局60年从未改变，已历经八代。",[
+{n:"初代 901/911",y:1964,r:"1964–1973",u:["替代356，经典造型奠基","风冷2.0L水平对置六缸130马力","1966年推出911S（160马力）","1972年传奇Carrera RS 2.7（210马力/仅1580辆）","后置引擎后轮驱动布局确立","Targa半敞篷版首次推出"]},
+{n:"G系列 (930)",y:1973,r:"1973–1989",u:["首次加入Turbo涡轮增压版930","260马力鲸鱼尾翼标志性设计","保险杠符合美国安全法规","1978年Turbo 3.3升级至300马力","Carrera 3.2成为最受欢迎日用版","Speedster敞篷版诞生","生产周期长达16年"]},
+{n:"964",y:1989,r:"1989–1994",u:["87%零部件全新设计","首次配备ABS和电动助力转向","Carrera 4首次引入全时四驱","3.6L风冷发动机250马力","Turbo版达320马力/3.3L后升至3.6L","RS轻量化版仅1220kg","Speedster敞篷限量版"]},
+{n:"993",y:1993,r:"1993–1998",u:["★ 最后一代风冷911（收藏价值极高）","全新多连杆后悬架LSA","Turbo版首次双涡轮增压408马力","GT2赛道版后驱450马力","Carrera S宽体版","Targa玻璃车顶设计","被誉为最经典911之一"]},
+{n:"996",y:1998,r:"1998–2005",u:["★ 革命性转向水冷发动机","3.4L/3.6L水平对置六缸","首款GT3诞生（360马力自吸神器）","GT2后驱462马力","Turbo四驱420马力","\"煎蛋\"大灯设计引争议","首次量产IMS轴承问题"]},
+{n:"997",y:2004,r:"2004–2012",u:["回归经典圆形大灯设计","首次引入PDK双离合变速箱","3.6L/3.8L自然吸气水平对置六缸","GT3 RS 450马力赛道利器","GT2 RS 620马力（当时最强911）","Sport Chrono套件首推","被视为现代911黄金时代"]},
+{n:"991",y:2011,r:"2011–2019",u:["全铝车身减重约45kg","991.2基础版全面涡轮增压化","GT3坚持4.0L自然吸气500马力","GT2 RS 700马力纽北6分47秒","GT3 RS 520马力","7速手动/PDK可选","首次配备电子助力转向"]},
+{n:"992",y:2019,r:"2019–至今",cur:true,u:["3.0L双涡轮水平对置六缸","全新8速PDK双离合","GT3搭载4.0L自吸510马力/9000转红线","GT3 RS 525马力+主动空力套件","2025年992.2改款推出T-Hybrid混动","混动Carrera GTS约535马力","Sport Classic/Dakar越野版","S/T手动挡限量致敬经典"]},
+{n:"下一代 (预计2027)",y:2027,r:"2027（预计）",upcoming:true,u:["预计全系混动化","可能保留水平对置六缸+电机","纯电版本可能同步推出","预计保留后置布局传统","800V电气架构预期"]}
+]);
+
+// === Honda Civic 完整11代 ===
+$("Honda Civic","Honda","本田思域","自1972年至今历经十一代，从经济小车发展为全球最受欢迎紧凑型轿车之一。",[
+{n:"第一代 SB/SG",y:1972,r:"1972–1979",u:["Honda首款全球化小型车","CVCC低排放引擎技术","无需催化器即达排放标准","石油危机中凭省油脱颖而出"]},
+{n:"第二代",y:1979,r:"1979–1983",u:["车身增大空间改善","新增1.5L发动机","悬挂系统升级"]},
+{n:"第三代",y:1983,r:"1983–1987",u:["推出CRX运动版","首次前麦弗逊/后扭力梁","1.5L燃油喷射发动机","Si运动版登场"]},
+{n:"第四代 EF",y:1987,r:"1987–1991",u:["★ VTEC首次应用（EF9 SiR）","双横臂独立后悬架","B16A 1.6L红头160马力","操控性能大幅提升"]},
+{n:"第五代 EG",y:1991,r:"1991–1995",u:["车身轻量化设计","VTEC发动机全面铺开","VTi搭载1.6L DOHC VTEC","SiR成为改装圈宠儿"]},
+{n:"第六代 EK",y:1995,r:"1995–2000",u:["★ EK9 Type R传奇诞生","B16B红头185马力/8200转","车身刚性提升50%","轻量化仅1040kg","手动锁止差速器LSD"]},
+{n:"第七代 EP/EU",y:2000,r:"2000–2005",u:["两厢/三厢不同平台","EP3 Type R搭载K20A（200马力）","i-VTEC智能可变气门技术","CVT无级变速箱选项"]},
+{n:"第八代 FD/FN",y:2005,r:"2005–2011",u:["三厢尺寸接近中型车","FD2 Type R 225马力K20A","双层仪表盘首次应用","全球累计销量突破百万"]},
+{n:"第九代 FB",y:2011,r:"2011–2015",u:["Earth Dreams Technology发动机","1.8L自然吸气+CVT","2013中期改款修正外观争议","燃油经济性大幅提升"]},
+{n:"第十代 FC/FK",y:2015,r:"2015–2021",u:["★ 全新1.5T涡轮增压发动机","FK8 Type R 320马力纽北FF记录","溜背造型外观大胆激进","Honda Sensing主动安全标配","成为现象级网红车型"]},
+{n:"第十一代 FL/FE",y:2021,r:"2021–至今",cur:true,u:["回归简约优雅设计","FL5 Type R 330马力6MT","e:HEV混动版全球上市","9英寸中控+蜂窝空调出风口","Honda Sensing 2.0升级","2025改款优化车机","预计2027年推出第十二代"]}
+]);
+
+// === BMW 3 Series 完整7代 ===
+$("BMW 3 Series","BMW","宝马3系","运动豪华轿车标杆，自1975年以来定义了驾驶者之车的概念。",[
+{n:"第一代 E21",y:1975,r:"1975–1983",u:["替代BMW 02系列","仅提供双门Coupe","323i搭载2.3L直六143马力","确立运动豪华定位"]},
+{n:"第二代 E30",y:1982,r:"1982–1994",u:["★ 首次推出四门轿车版","传奇M3诞生（S14四缸195马力）","Sport Evolution 238马力限量","推出敞篷/旅行版","四驱版325ix","被公认为BMW经典之作"]},
+{n:"第三代 E36",y:1990,r:"1990–2000",u:["全面转向现代化设计","M3搭载S50/S52直六286马力","首次多连杆后悬架Z-axle","推出紧凑型Ti掀背版","Compact版入门车型"]},
+{n:"第四代 E46",y:1998,r:"1998–2006",u:["★ 被誉为\"最完美的3系\"","M3搭载S54直六343马力","CSL轻量化版仅1385kg","转向手感和底盘调校堪称经典","全系标配DSC动态稳定"]},
+{n:"第五代 E90/E91/E92/E93",y:2004,r:"2004–2013",u:["M3搭载S65 V8 414马力/8300转","iDrive多媒体系统首次引入","首次双涡管涡轮增压N55","335i开启3系涡轮时代","车身尺寸和重量增加"]},
+{n:"第六代 F30/F31/F34",y:2011,r:"2011–2019",u:["全面换装涡轮增压发动机","M3搭载S55直六双涡轮431马力","电动助力转向取代液压","首推GT版F34长轴","F35长轴距版中国市场","轻量化减重45kg"]},
+{n:"第七代 G20/G21/G28",y:2018,r:"2018–至今",cur:true,u:["CLAR模块化平台","M3/M4 G80/G82竞赛版510马力","首次M3四驱xDrive可选","48V轻混广泛应用","2022曲面双联屏LCI改款","大尺寸双肾格栅争议","2025年度改款","预计2027换代为Neue Klasse平台"]}
+]);
+
+// === Mercedes S-Class 完整7代 ===
+$("Mercedes S-Class","Mercedes-Benz","奔驰S级","汽车工业的标杆，豪华轿车之王，引领无数汽车技术首发。",[
+{n:"W108/W109",y:1965,r:"1965–1972",u:["S-Class前身","空气悬架首次引入","6.3L V8旗舰300 SEL"]},
+{n:"W116",y:1972,r:"1972–1980",u:["★ 首次正式使用S-Class命名","6.9L V8旗舰450 SEL 6.9","首配ABS防抱死制动","安全车身概念先驱"]},
+{n:"W126",y:1979,r:"1979–1991",u:["安全气囊首次量产化","560 SEL旗舰V8","全球最畅销S级","累计产量超81万辆","安全标准大幅领先时代"]},
+{n:"W140 虎头奔",y:1991,r:"1991–1998",u:["★ \"虎头奔\"中国经典","V12发动机首次搭载（M120 6.0L）","双层隔音玻璃","电动关门辅助","车身尺寸史上最大"]},
+{n:"W220",y:1998,r:"1998–2005",u:["COMAND多媒体系统","Airmatic空气悬架","ABC主动液压悬架","Pre-Safe预碰撞安全","S65 AMG V12双涡轮"]},
+{n:"W221",y:2005,r:"2005–2013",u:["夜视辅助系统首发","S65 AMG V12双涡轮604马力","魔力车身控制Magic Body","Distronic Plus自适应巡航","全LED大灯首发"]},
+{n:"W222",y:2013,r:"2013–2020",u:["Magic Body Control路面扫描","Hot Stone按摩座椅","S63/S65 AMG双涡轮","MBUX车机系统（改款后）","OLED尾灯首发"]},
+{n:"W223",y:2020,r:"2020–至今",cur:true,u:["12.8英寸OLED中控","后排OLED娱乐屏","L3自动驾驶（部分市场）","DRIVE PILOT高速自动驾驶","S680 Maybach迈巴赫版","Burmester 4D环绕音响","预计2026改款","预计2027新增更多电动化选项"]}
+]);
+
+// === Ford Mustang 完整7代 ===
+$("Ford Mustang","Ford","福特野马","美国肌肉车代名词，1964年诞生以来一直是自由与力量的象征。",[
+{n:"第一代",y:1964,r:"1964–1973",u:["1964½上市首日售出22000辆","创立Pony Car全新市场","V8最大可达7.0L","Shelby GT350/GT500传奇","Boss 302/429赛道版","Mach 1高性能版"]},
+{n:"第二代 Mustang II",y:1974,r:"1974–1978",u:["石油危机大幅缩小","基于Pinto平台","2.3L四缸/2.8L V6/5.0L V8","虽有争议但销量不俗"]},
+{n:"第三代 Fox Body",y:1979,r:"1979–1993",u:["Fox平台轻量化","5.0L V8回归225马力","SVT Cobra高性能版","改装文化宠儿","直线加速赛常客","生产14年"]},
+{n:"第四代 SN95",y:1994,r:"1994–2004",u:["1999 New Edge设计语言","SVT Cobra R 385马力5.4L V8","Bullitt/Mach 1特别版","Terminator Cobra机械增压390马力"]},
+{n:"第五代 S197",y:2004,r:"2004–2014",u:["致敬初代复古设计","全新D2C后驱平台","Shelby GT500 662马力5.8L机增","2011换装5.0L Coyote V8","Boss 302重出江湖"]},
+{n:"第六代 S550",y:2014,r:"2014–2023",u:["★ 首次采用独立后悬架","首推2.3L EcoBoost四缸版","GT350 Voodoo 5.2L平面曲轴V8","GT500 760马力最强量产野马","全球化销售右舵版本"]},
+{n:"第七代 S650",y:2023,r:"2023–至今",cur:true,u:["5.0L Coyote V8 486马力保留","2.3L EcoBoost四缸继续","Dark Horse高性能版500马力","★ GTD赛道版815马力2025上市","电子漂移制动","确认为最后一代纯内燃机","预计2027推出混动/纯电继任"]}
+]);
+
+// === Chevrolet Corvette 完整C1-C8 ===
+$("Chevrolet Corvette","Chevrolet","雪佛兰克尔维特","美国跑车名片，从1953年至今历经八代，C8实现中置引擎历史性转变。",[
+{n:"C1",y:1953,r:"1953–1962",u:["美国首款量产跑车","玻璃纤维车身","最初直六后换V8","1957燃油喷射283ci V8"]},
+{n:"C2 Sting Ray",y:1963,r:"1963–1967",u:["★ 经典分体后窗Coupe","全新独立后悬架","L88 427ci V8赛道版","被誉为最美Corvette"]},
+{n:"C3",y:1968,r:"1968–1982",u:["Coke Bottle曲线造型","T-Top可拆卸车顶","后期排放法规致动力下降","生产15年"]},
+{n:"C4",y:1984,r:"1984–1996",u:["全新铝合金底盘","数字化仪表盘","ZR-1搭载LT5 DOHC V8 375马力","King of the Hill称号"]},
+{n:"C5",y:1997,r:"1997–2004",u:["LS1 5.7L V8 345马力","Z06轻量化版","Le Mans 24小时冠军","刚性提升4.5倍"]},
+{n:"C6",y:2005,r:"2005–2013",u:["Z06 LS7 7.0L 505马力","ZR1 LS9机械增压638马力","磁流变悬架首次应用","外露式大灯回归"]},
+{n:"C7",y:2014,r:"2014–2019",u:["LT1 6.2L V8直喷460马力","Z06 LT4机械增压650马力","★ ZR1 LT5机械增压755马力","最后一代前置引擎Corvette"]},
+{n:"C8",y:2020,r:"2020–至今",cur:true,u:["★ 历史性转为中置引擎","LT2 6.2L V8 495马力","Z06 LT6 5.5L平曲V8 670马力/8600转","E-Ray混动四驱655马力","ZR1 LT7 1064马力双涡轮V8","起步约6万美元超跑杀手","预计2027推出纯电Corvette Zora"]}
+]);
+
+// === VW Golf 完整Mk1-Mk8 ===
+$("Volkswagen Golf","Volkswagen","大众高尔夫","定义掀背车标准，全球累计销量超3700万辆。",[
+{n:"Mk1",y:1974,r:"1974–1983",u:["乔治亚罗经典设计","取代甲壳虫成主力","★ 首款GTI 1976年诞生","1.6L 110马力开创钢炮时代","Cabriolet敞篷版"]},
+{n:"Mk2",y:1983,r:"1983–1992",u:["车身加大轴距加长","GTI 16V版139马力","Rallye Golf G60机械增压","首次配备ABS和助力转向","Syncro四驱可选"]},
+{n:"Mk3",y:1991,r:"1991–1997",u:["★ 首搭VR6 2.8L 174马力","TDI柴油发动机首次引入","安全性大幅提升双气囊","GTI性能相对平淡的一代"]},
+{n:"Mk4",y:1997,r:"1997–2003",u:["内饰质感飞跃式提升","★ R32搭载3.2L VR6 241马力","首款量产DSG双离合变速箱","1.8T成热门改装基础","GTI重回运动定位"]},
+{n:"Mk5",y:2003,r:"2003–2009",u:["全新PQ35平台","GTI搭载2.0T EA113 200马力+DSG","R32搭载3.2L VR6四驱","后悬架升级为多连杆独立","FSI燃油分层喷射"]},
+{n:"Mk6",y:2008,r:"2008–2012",u:["基于Mk5深度改良","GTI搭载EA888 2.0T 210马力","★ Golf R首次登场270马力四驱","TSI+DSG黄金动力组合"]},
+{n:"Mk7/Mk7.5",y:2012,r:"2012–2019",u:["★ 全新MQB模块化平台","车身减重约100kg","GTI Clubsport S纽北前驱纪录","Golf R 310马力4.6秒破百","全新数字座舱","2017 Mk7.5中期改款"]},
+{n:"Mk8",y:2019,r:"2019–至今",cur:true,u:["全触控数字化内饰（争议大）","Golf R 333马力漂移模式","GTI 245/265马力","48V轻混eTSI部分车型","退出中国市场","预计为最后一代燃油Golf","预计2028+ Mk9纯电化"]}
+]);
+
+// === Nissan GT-R 完整Skyline GT-R+R35 ===
+$("Nissan GT-R","Nissan","日产GT-R","东瀛战神，从Skyline GT-R到独立GT-R，日本性能车图腾。",[
+{n:"Skyline GT-R KPGC10 初代",y:1969,r:"1969–1972",u:["S20直六DOHC 160马力","赛事50连胜传奇","\"箱GT-R\"经典名号"]},
+{n:"Skyline GT-R KPGC110",y:1973,r:"1973",u:["仅生产197辆","石油危机影响停产","极度稀有收藏级"]},
+{n:"Skyline GT-R R32 BNR32",y:1989,r:"1989–1994",u:["★ 传奇RB26DETT双涡轮直六","ATTESA E-TS四驱系统","Super HICAS四轮转向","Group A赛事统治者","\"哥斯拉\"绰号由此而来","官方280马力实际远超"]},
+{n:"Skyline GT-R R33 BCNR33",y:1995,r:"1995–1998",u:["车身增大轴距加长","纽北非量产车记录7分59秒","ATTESA E-TS Pro升级版","V-Spec版强化悬架和LSD"]},
+{n:"Skyline GT-R R34 BNR34",y:1999,r:"1999–2002",u:["★ 最后一代Skyline GT-R","RB26DETT终极形态","首配多功能MFD显示屏","Nur版搭载N1赛用引擎","《速激》保罗·沃克座驾","停产后价格持续飙升至百万"]},
+{n:"GT-R R35",y:2007,r:"2007–2025",cur:true,u:["脱离Skyline独立为GT-R车系","VR38DETT 3.8L双涡轮V6","GR6双离合+ATTESA E-TS","NISMO版600马力纽北7:08","T-Spec/Track Edition特别版","持续进化18年","★ 2025最终版告别生产"]},
+{n:"下一代GT-R（预计）",y:2027,r:"2027（预计）",upcoming:true,u:["预计电动化混合动力","日产全新EV运动平台","可能搭载固态电池","保留ATTESA四驱精神","目标1000马力+综合输出"]}
+]);
+
+// === Toyota Camry 完整9代 ===
+$("Toyota Camry","Toyota","丰田凯美瑞","全球最畅销中型轿车之一，以可靠性著称，已历经九代。",[
+{n:"第一代 V10",y:1982,r:"1982–1986",u:["从Celica Camry独立","前驱1.8L/2.0L四缸"]},
+{n:"第二代 V20",y:1986,r:"1986–1991",u:["新增V6选项","首推旅行车版"]},
+{n:"第三代 XV10",y:1991,r:"1991–1996",u:["圆润外观","3.0L V6 185马力","新增双门Coupe"]},
+{n:"第四代 XV20",y:1996,r:"1996–2001",u:["成为美国最畅销轿车","全系双气囊","内饰趋向豪华"]},
+{n:"第五代 XV30",y:2001,r:"2001–2006",u:["3.3L V6","首配导航","推出运动版SE"]},
+{n:"第六代 XV40",y:2006,r:"2006–2011",u:["★ 首推Camry Hybrid混动","3.5L V6 268马力","全新6速自动变速箱"]},
+{n:"第七代 XV50",y:2011,r:"2011–2017",u:["2.5L+6AT","混动油耗大幅下降","2015中期改款外观更动感"]},
+{n:"第八代 XV70",y:2017,r:"2017–2024",u:["TNGA-K平台","Dynamic Force 2.5L热效率41%","标配Safety Sense","外观激进运动化"]},
+{n:"第九代",y:2024,r:"2024–至今",cur:true,u:["全新TNGA-K+平台","2.5L混动全系标配","全新设计语言","Safety Sense 3.0","预计2027增加纯电版本"]}
+]);
+
+// === Toyota Land Cruiser 完整 ===
+$("Toyota Land Cruiser","Toyota","丰田陆地巡洋舰","全球最强悍越野车之一，70多年来以极致可靠性闻名。",[
+{n:"BJ/FJ系列",y:1951,r:"1951–1960",u:["受Jeep启发军用车","确立硬派越野定位"]},
+{n:"40系列",y:1960,r:"1960–1984",u:["★ 最经典陆巡","全球探险越野标杆","生产长达24年"]},
+{n:"60系列",y:1980,r:"1980–1990",u:["首次融入舒适性","成为豪华越野先驱"]},
+{n:"80系列",y:1989,r:"1989–1997",u:["全时四驱+中央差速锁","4.5L直六1FZ-FE","全球越野爱好者首选"]},
+{n:"100系列",y:1998,r:"1998–2007",u:["V8发动机首次引入","KDSS动态悬架","更加豪华定位"]},
+{n:"200系列",y:2007,r:"2007–2021",u:["5.7L V8（3UR-FE）","CRAWL低速巡航","多地形选择系统","全球军队/政府用车"]},
+{n:"300系列",y:2021,r:"2021–至今",cur:true,u:["TNGA-F平台减重200kg","3.5T V6双涡轮+10AT","取消V8引擎","GR Sport越野版","2024推出LC250新系列","预计2027新增混动版"]}
+]);
+
+// === Toyota Supra 完整5代 ===
+$("Toyota Supra","Toyota","丰田Supra","丰田旗下传奇跑车，直列六缸标杆，《速度与激情》明星。",[
+{n:"第一代 A40",y:1978,r:"1978–1981",u:["基于Celica平台","2.6L直列六缸","定位GT巡航跑车"]},
+{n:"第二代 A60",y:1981,r:"1981–1986",u:["独立车型脱离Celica","2.8L直六170马力","推出涡轮增压版"]},
+{n:"第三代 A70",y:1986,r:"1986–1993",u:["7M-GTE涡轮直六230马力","全新运动化外观","首配TEMS电子悬架","搭载1JZ-GTE后期版本"]},
+{n:"第四代 A80",y:1993,r:"1993–2002",u:["★ 传奇2JZ-GTE双涡轮直六","320马力改装潜力巨大","6速Getrag手动变速箱","《速激》保罗·沃克座驾","停产后价格飙升至百万级"]},
+{n:"第五代 A90/A91",y:2019,r:"2019–至今",cur:true,u:["与BMW Z4共享平台","B58 3.0T直六382马力","2.0T四缸版可选","GR Supra手动挡版","A91 MT Edition限量","预计2027年换代或停产"]}
+]);
+
+// === Mitsubishi Lancer Evolution 完整10代 ===
+$("Mitsubishi Lancer Evolution","Mitsubishi","三菱EVO","拉力赛基因的街道战神，WRX的永恒对手。",[
+{n:"Evo I CD9A",y:1992,r:"1992–1993",u:["4G63涡轮2.0L 250马力","全时四驱","限量2500辆迅速售罄"]},
+{n:"Evo II CE9A",y:1994,r:"1994",u:["动力提升至260马力","底盘优化"]},
+{n:"Evo III CE9A",y:1995,r:"1995",u:["270马力","大型尾翼空力套件"]},
+{n:"Evo IV CN9A",y:1996,r:"1996–1997",u:["280马力自主限制","★ 首次AYC主动偏航控制"]},
+{n:"Evo V CP9A",y:1998,r:"1998",u:["WRC冠军战车","宽体设计"]},
+{n:"Evo VI CP9A",y:1999,r:"1999–2001",u:["TME Makinen纪念版"]},
+{n:"Evo VII CT9A",y:2001,r:"2001–2003",u:["全新Lancer平台","ACD主动中央差速器"]},
+{n:"Evo VIII CT9A",y:2003,r:"2003–2005",u:["Super AYC","MR版6速手动"]},
+{n:"Evo IX CT9A",y:2005,r:"2005–2007",u:["MIVEC可变气门正时","MR版最终进化"]},
+{n:"Evo X CZ4A",y:2007,r:"2007–2016",u:["★ 4B11涡轮取代4G63","SST双离合变速箱","S-AWC超级四驱","Final Edition十代谢幕"]}
+]);
+
+// === Jeep Wrangler 完整 ===
+$("Jeep Wrangler","Jeep","吉普牧马人","越野精神化身，从二战走来的自由象征。",[
+{n:"CJ系列",y:1944,r:"1944–1986",u:["源自二战Willys MB","CJ-5/CJ-7民用版","确立Jeep越野图腾"]},
+{n:"YJ",y:1986,r:"1986–1995",u:["首款使用Wrangler名称","方形大灯","4.0L直六引入"]},
+{n:"TJ",y:1996,r:"1996–2006",u:["回归圆形大灯","盘簧悬架取代板簧","★ Rubicon版本诞生"]},
+{n:"JK",y:2006,r:"2006–2018",u:["★ 首次四门版","3.6L Pentastar V6","全球销量大增"]},
+{n:"JL",y:2017,r:"2017–至今",cur:true,u:["2.0T+eTorque轻混","4xe插电混动版","可拆卸门/顶/风挡保留","Rubicon 392 V8 470马力","预计2027推出纯电牧马人"]}
+]);
+
+// === Land Rover Defender 完整 ===
+$("Land Rover Defender","Land Rover","路虎卫士","越野车终极图腾，70多年从军用工具车演变为豪华全地形SUV。",[
+{n:"Series I",y:1948,r:"1948–1958",u:["受Willys Jeep启发","铝合金车身（战后钢材短缺）","功能至上的工具车"]},
+{n:"Series II/IIA",y:1958,r:"1958–1971",u:["外观圆润化改进","88/109英寸两种轴距","军用版大量服役"]},
+{n:"Series III",y:1971,r:"1971–1985",u:["全塑料格栅","同步器变速箱","累计产量最大的Series"]},
+{n:"Defender (经典)",y:1983,r:"1983–2016",u:["★ 1990年正式启用Defender名称","盘簧悬架取代板簧","200Tdi/300Tdi/Td5柴油","90/110/130三种轴距","2015最终版限量生产","生产33年超200万辆"]},
+{n:"全新Defender L663",y:2019,r:"2019–至今",cur:true,u:["D7x全铝单体承载式车身","彻底脱离非承载式传统","P300/P400六缸+48V轻混","V8版525马力","全地形反馈系统+涉水感应","90/110/130全系列","2025推出PHEV插混版","预计2027推出纯电Defender"]}
+]);
+
+// === Mazda MX-5 完整4代 ===
+$("Mazda MX-5","Mazda","马自达MX-5","全球销量最高双座敞篷跑车，纯粹驾驶乐趣化身。",[
+{n:"第一代 NA",y:1989,r:"1989–1997",u:["复兴英式轻量化敞篷跑车","1.6L/1.8L四缸自然吸气","★ 弹出式大灯经典标志","车重仅940kg","50:50前后重量分配","累计销量超40万辆"]},
+{n:"第二代 NB",y:1998,r:"1998–2005",u:["取消弹出式大灯改固定式","车身刚性提升22%","Mazdaspeed MX-5 178马力涡轮"]},
+{n:"第三代 NC",y:2005,r:"2005–2015",u:["2.0L MZR 167马力","推出电动硬顶PRHT版","底盘源自RX-8平台"]},
+{n:"第四代 ND",y:2015,r:"2015–至今",cur:true,u:["SKYACTIV技术全面应用","车重降至约1000kg","1.5L/2.0L SKYACTIV-G","2017推出RF折叠硬顶版","2024改款KINEMATIC悬架","吉尼斯最畅销双座敞篷跑车","预计2026推出第五代可能混动/纯电"]}
+]);
+
+// === Subaru WRX 完整5代 ===
+$("Subaru WRX","Subaru","斯巴鲁WRX","水平对置+对称四驱拉力传奇。",[
+{n:"第一代 GC/GF",y:1992,r:"1992–2000",u:["EJ20涡轮水平对置四缸","全时四驱标配","★ 22B STI限量版280马力/宽体","WRC世界拉力赛冠军","Colin McRae传奇"]},
+{n:"第二代 GD/GG",y:2000,r:"2000–2007",u:["鲶鱼脸/圆灯设计","STI搭载EJ257","DCCD驾驶员可控中差","不等长排气标志性声浪"]},
+{n:"第三代 GR/GV",y:2007,r:"2007–2014",u:["掀背与三厢同推","2.5L EJ255/EJ257","SI-DRIVE发动机管理","宽体翼子板+大尾翼"]},
+{n:"第四代 VA",y:2014,r:"2014–2021",u:["WRX脱离Impreza独立","FA20DIT直喷涡轮268马力","STI沿用EJ257 305马力"]},
+{n:"第五代 VB",y:2021,r:"2021–至今",cur:true,u:["SGP全球平台","FA24DIT 2.4T 271马力","★ 取消STI版本引粉丝不满","11.6英寸纵置大屏","预计2026推出STI纯电性能版"]}
+]);
+
+// === Audi A4/A5 完整 ===
+$("Audi A4","Audi","奥迪A4/A5","豪华紧凑型轿车标杆，quattro四驱著称。",[
+{n:"第一代 B5",y:1994,r:"1994–2001",u:["取代Audi 80","S4 2.7T双涡轮V6","quattro四驱热销"]},
+{n:"第二代 B6",y:2000,r:"2000–2006",u:["PL46平台","S4 4.2L V8","首推Cabriolet敞篷"]},
+{n:"第三代 B7",y:2004,r:"2004–2008",u:["大嘴格栅设计","RS4 4.2L V8 420马力"]},
+{n:"第四代 B8/B8.5",y:2007,r:"2007–2015",u:["MLB纵置平台","中国国产A4L长轴距","RS4 4.2L V8 450马力"]},
+{n:"第五代 B9/B9.5",y:2015,r:"2015–2024",u:["Virtual Cockpit全液晶仪表","RS4 2.9T V6 450马力","12V/48V轻混"]},
+{n:"第六代 A5 B10 (取代A4)",y:2024,r:"2024–至今",cur:true,u:["★ A5取代A4命名","PPC平台","2.0T MHEV轻混全系","全新数字座舱","RS 5预计2025推出","预计2027推出纯电版本"]}
+]);
+
+// === Ferrari 经典系列 ===
+$("Ferrari 250 GTO","Ferrari","法拉利250 GTO","史上最贵最传奇的法拉利公路赛车。",[
+{n:"唯一一代",y:1962,r:"1962–1964",u:["3.0L Colombo V12 300马力","仅生产36辆","拍卖价超7000万美元","FIA GT锦标赛冠军","被誉为最伟大的法拉利"]}
+]);
+
+$("Ferrari F40","Ferrari","法拉利F40","恩佐·法拉利亲自批准的最后一款车型。",[
+{n:"唯一一代",y:1987,r:"1987–1992",u:["2.9L V8双涡轮478马力","最高速度324km/h","碳纤维/凯夫拉车身","★ 首款突破200mph的量产车","恩佐法拉利批准的最后车型","仅生产1315辆"]}
+]);
+
+$("Ferrari 296","Ferrari","法拉利296 GTB","V6混动超跑新时代。",[
+{n:"296 GTB/GTS",y:2022,r:"2022–至今",cur:true,u:["3.0L V6双涡轮+电机830马力","120° V6+电动压缩机","纯电驾驶25km","Assetto Fiorano赛道版"]}
+]);
+
+// === Lamborghini 经典+现代 ===
+$("Lamborghini Countach","Lamborghini","兰博基尼Countach","定义超跑造型的传奇。",[
+{n:"LP400–QV",y:1974,r:"1974–1990",u:["★ 剪刀门+楔形车身开创先河","V12从3.9L进化到5.2L","QV版455马力","定义了超跑该有的样子"]}
+]);
+
+$("Lamborghini Revuelto","Lamborghini","兰博基尼Revuelto","V12混动旗舰超跑。",[
+{n:"Revuelto",y:2023,r:"2023–至今",cur:true,u:["6.5L V12+三电机1015马力","0-100 2.5秒","全新8速DCT","Aventador继任者","预计2027推出特别版"]}
+]);
+
+$("Lamborghini Temerario","Lamborghini","兰博基尼Temerario","V8混动入门超跑。",[
+{n:"Temerario",y:2024,r:"2024–至今",cur:true,u:["4.0T V8+三电机920马力","Huracan继任者","首款涡轮兰博基尼","2025开始交付"]}
+]);
+
+// === 其他经典 ===
+$("Aston Martin DB","Aston Martin","阿斯顿·马丁DB系列","007邦德座驾，英式GT代名词。",[
+{n:"DB5",y:1963,r:"1963–1965",u:["007《金手指》邦德座驾","4.0L直六282马力"]},
+{n:"DB9",y:2003,r:"2003–2016",u:["VH铝合金平台","6.0L V12 450马力"]},
+{n:"DB11",y:2016,r:"2016–2024",u:["5.2L V12双涡轮630马力","AMG 4.0T V8可选"]},
+{n:"DB12",y:2023,r:"2023–至今",cur:true,u:["4.0T V8 680马力","全新信息娱乐","预计2027含混动版"]}
+]);
+
+$("McLaren 750S","McLaren","迈凯伦750S","迈凯伦超级系列。",[
+{n:"750S",y:2023,r:"2023–至今",cur:true,u:["4.0T V8 750马力","替代720S","碳纤维Monocage"]}
+]);
+
+$("Bentley Continental GT","Bentley","宾利欧陆GT","现代宾利标志性GT。",[
+{n:"第一代",y:2003,r:"2003–2011",u:["W12 6.0L双涡轮560马力","复兴宾利品牌"]},
+{n:"第二代",y:2011,r:"2011–2018",u:["W12升至626马力","V8版本推出"]},
+{n:"第三代",y:2018,r:"2018–2024",u:["W12 659马力"]},
+{n:"第四代",y:2024,r:"2024–至今",cur:true,u:["Ultra Performance Hybrid","4.0T V8+电机782马力","★ 取消W12引擎"]}
+]);
+
+$("Rolls-Royce Spectre","Rolls-Royce","劳斯莱斯Spectre","首款纯电劳斯莱斯。",[
+{n:"Spectre",y:2023,r:"2023–至今",cur:true,u:["双电机585马力","续航530km","极致静谧纯电体验"]}
+]);
+
+$("Suzuki Jimny","Suzuki","铃木吉姆尼","小型硬派越野传奇。",[
+{n:"第一代 LJ/SJ",y:1970,r:"1970–1981",u:["550cc小型越野车"]},
+{n:"第二代 SJ/JA",y:1981,r:"1981–1998",u:["1.3L全球越野入门"]},
+{n:"第三代 JB23",y:1998,r:"1998–2018",u:["梯形车架+硬轴","经久不衰"]},
+{n:"第四代 JB64/JB74",y:2018,r:"2018–至今",cur:true,u:["★ 复古方正设计","1.5L K15B","分时四驱","全球一车难求","2025推出5门长轴版"]}
+]);
+
+$("Dodge Challenger","Dodge","道奇挑战者","最后的纯正美式肌肉车。",[
+{n:"第一代",y:1970,r:"1970–1974",u:["经典肌肉车黄金时代","440/426 HEMI V8"]},
+{n:"第三代 LC",y:2008,r:"2008–2023",u:["★ Demon 170最终版1025马力","SRT Hellcat 717马力","2023正式停产末代版排队疯抢"]}
+]);
+
+$("MINI Cooper","MINI","MINI Cooper","英伦个性小车代名词。",[
+{n:"经典Mini",y:1959,r:"1959–2000",u:["Alec Issigonis设计","横置发动机前驱先驱","生产41年"]},
+{n:"R50/R53",y:2001,r:"2001–2006",u:["BMW时代重生","Cooper S机械增压"]},
+{n:"R56",y:2006,r:"2006–2013",u:["换装涡轮增压","JCW版211马力"]},
+{n:"F56",y:2013,r:"2013–2024",u:["UKL平台","Electric纯电版"]},
+{n:"新一代 J01",y:2024,r:"2024–至今",cur:true,u:["Cooper E/SE纯电","JCW版预计300马力+","全新数字化内饰"]}
+]);
+
+$("Bugatti Tourbillon","Bugatti","布加迪Tourbillon","Chiron继任者。",[
+{n:"Tourbillon",y:2026,r:"2026（预计）",cur:true,upcoming:true,u:["8.3L V16自吸+三电机1800马力","V16 9000转","限量250辆","预计2026交付"]}
+]);
+
+$("Lucid Air","Lucid","Lucid Air","效率最高电动豪华轿车。",[
+{n:"Lucid Air",y:2021,r:"2021–至今",cur:true,u:["Sapphire 1234马力","0-100 1.89秒","续航837km EPA"]}
+]);
+
+// ===================== 新能源逐年款（不变） =====================
+$("Tesla Model Y","Tesla","特斯拉Model Y","全球最畅销纯电车型，2023年全球汽车总销量冠军。",[
+{n:"2020款 首发版",y:2020,r:"2020",u:["基于Model 3平台","长续航/Performance","一体化压铸后底板"]},
+{n:"2021款",y:2021,r:"2021",u:["新增标准续航后驱版","热泵空调全系标配"]},
+{n:"2022款",y:2022,r:"2022",u:["AMD Ryzen芯片","后排/方向盘加热标配"]},
+{n:"2023款",y:2023,r:"2023",u:["★ 全球汽车销量冠军约120万辆","新增车色","HW4.0部分批次"]},
+{n:"2024款",y:2024,r:"2024",u:["全系HW4.0","FSD v12端到端"]},
+{n:"2025款 Juniper焕新版（第二代）",y:2025,r:"2025–至今",cur:true,u:["★ 全新换代设计","全新前脸/尾灯/内饰","后排8英寸屏","续航600km+ CLTC","FSD v13"]}
+]);
+$("Tesla Model 3","Tesla","特斯拉Model 3","首款大众化纯电轿车。",[
+{n:"2017–2020款",y:2017,r:"2017–2022",u:["50万预订","国产版上海工厂","续航668km NEDC"]},
+{n:"2023款 Highland焕新版",y:2023,r:"2023–2024",u:["★ 大改款焕新设计","后排8英寸屏","HW4.0","续航713km CLTC"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["新增Performance高性能版","0-100 3.1秒","FSD v13"]}
+]);
+$("Tesla Cybertruck","Tesla","特斯拉Cybertruck","不锈钢电动皮卡。",[
+{n:"2023款 首发",y:2023,r:"2023",u:["超硬30X不锈钢","Cyberbeast 845马力"]},
+{n:"2024款",y:2024,r:"2024",u:["后驱/AWD上市","产能爬坡"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["续航提升","FSD v13城市道路"]}
+]);
+
+$("BYD Han","BYD","比亚迪汉","比亚迪旗舰轿车，刀片电池首发。",[
+{n:"2020款 首发",y:2020,r:"2020",u:["刀片电池首发","EV版0-100 3.9秒"]},
+{n:"2021款",y:2021,r:"2021",u:["DM-i混动版上市"]},
+{n:"2022款",y:2022,r:"2022",u:["DM-i/DM-p双混动"]},
+{n:"2023款 冠军版",y:2023,r:"2023",u:["★ 大幅降价20.98万起","续航715km CLTC"]},
+{n:"2024款 荣耀版",y:2024,r:"2024",u:["★ 再降16.98万起"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["天神之眼高阶智驾","DM 5.0第五代超级混动","综合续航超2000km"]}
+]);
+$("BYD Qin Plus","BYD","比亚迪秦PLUS","国民级混动紧凑轿车，A级车销冠。",[
+{n:"2021款 DM-i首发",y:2021,r:"2021",u:["DM-i超级混动首发","综合续航1245km","首发价10.58万起"]},
+{n:"2022款",y:2022,r:"2022",u:["新增EV纯电版"]},
+{n:"2023款 冠军版",y:2023,r:"2023",u:["★ 降至9.98万起","油电同价引爆市场"]},
+{n:"2024款 荣耀版",y:2024,r:"2024",u:["★ 7.98万起引发行业价格战"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["DM 5.0第五代超混","综合续航超2000km","百公里油耗2.9L","天神之眼智驾下放"]}
+]);
+$("BYD Seal","BYD","比亚迪海豹","海洋网运动轿车。",[
+{n:"2022款 首发",y:2022,r:"2022",u:["e平台3.0 CTB","四驱版0-100 3.8秒"]},
+{n:"2024款 荣耀版",y:2024,r:"2024",u:["★ 14.98万起"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["天神之眼高阶智驾","城市NOA"]}
+]);
+$("BYD Yangwang U8","BYD","比亚迪仰望U8","百万级越野SUV。",[
+{n:"2023款 首发",y:2023,r:"2023",u:["易四方四电机","原地掉头/水上漂浮","售价109.8万"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["天神之眼高阶智驾","底盘调校优化"]}
+]);
+
+$("AITO M7","Huawei","问界M7","华为智选热销中型SUV。",[
+{n:"2022款 初版",y:2022,r:"2022",u:["首发鸿蒙座舱"]},
+{n:"2023款 新M7",y:2023,r:"2023",u:["★ 大改款ADS 2.0","首月大定破10万","起售24.98万"]},
+{n:"2024款",y:2024,r:"2024",u:["新增Ultra版"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["ADS 3.0端到端","全国NCA"]}
+]);
+$("AITO M9","Huawei","问界M9","华为智选旗舰SUV。",[
+{n:"2024款 首发",y:2024,r:"2024",u:["ADS 2.0","鸿蒙座舱4.0","售价46.98万起","月销破万"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["ADS 3.0端到端","鸿蒙座舱4.5"]}
+]);
+
+$("Xiaomi SU7","Xiaomi","小米SU7","小米首款汽车。",[
+{n:"2024款 首发",y:2024,r:"2024",u:["自研超级电机","SU7 Max 673马力","起售21.59万","27分钟大定破5万"]},
+{n:"2025款 +Ultra",y:2025,r:"2025–至今",cur:true,u:["★ SU7 Ultra 1548马力","0-100 1.98秒","纽北7分09秒"]}
+]);
+$("Xiaomi YU7","Xiaomi","小米YU7","小米首款SUV。",[
+{n:"2025款",y:2025,r:"2025",cur:true,upcoming:true,u:["中型纯电SUV","预计双电机600马力+","预计下半年上市"]}
+]);
+
+$("Li Auto L9","Li Auto","理想L9","旗舰六座增程SUV。",[
+{n:"2022款 首发",y:2022,r:"2022",u:["五屏交互","综合续航1315km","售价45.98万"]},
+{n:"2024款",y:2024,r:"2024",u:["城市NOA扩展","Mind GPT"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["AD Max 4.0端到端","全国无图NOA"]}
+]);
+$("Li Auto L7","Li Auto","理想L7","中大型五座增程SUV。",[
+{n:"2023款 首发",y:2023,r:"2023",u:["Air/Pro/Max","起售31.98万"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["AD Max 4.0全国NOA"]}
+]);
+
+$("NIO ET5","NIO","蔚来ET5/ET5T","蔚来走量中型轿车。",[
+{n:"2022款 首发",y:2022,r:"2022",u:["NT2.0平台","续航550/700/1000km"]},
+{n:"2023款 +ET5T",y:2023,r:"2023",u:["★ Touring旅行版上市"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["Alder智驾","150kWh半固态电池","续航1000km+"]}
+]);
+$("NIO ET9","NIO","蔚来ET9","蔚来行政旗舰。",[
+{n:"2025款 首发",y:2025,r:"2025–至今",cur:true,u:["NT3.0平台","SkyRide天行底盘","全线控底盘","定位80万级"]}
+]);
+
+$("Xpeng G6","Xpeng","小鹏G6","智能轿跑SUV。",[
+{n:"2023款 首发",y:2023,r:"2023",u:["800V SiC","XNGP","0-100 3.9秒","起售20.99万"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["AI天玑5.0","XNGP全国无图"]}
+]);
+$("Xpeng P7","Xpeng","小鹏P7/P7+","小鹏旗舰智能轿车。",[
+{n:"2020款 首发",y:2020,r:"2020–2022",u:["续航706km","XPILOT 2.5"]},
+{n:"2023款 P7i",y:2023,r:"2023",u:["★ XNGP无图城市智驾","800V碳化硅"]},
+{n:"2024款 P7+",y:2024,r:"2024",u:["★ P7+全面换代","AI鹰眼视觉"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["XNGP全国开放","AI天玑5.0"]}
+]);
+$("Xpeng Mona M03","Xpeng","小鹏MONA M03","入门智能轿车。",[
+{n:"2024款 首发",y:2024,r:"2024",u:["售价11.98万起","XNGP智驾下放","月销破万"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["XNGP城市扩展"]}
+]);
+
+$("Zeekr 001","Zeekr","极氪001","高端智能猎装轿跑。",[
+{n:"2022款 首发",y:2022,r:"2022",u:["SEA浩瀚架构","双电机544马力"]},
+{n:"2023款",y:2023,r:"2023",u:["麒麟电池续航1032km"]},
+{n:"2024款 全新001",y:2024,r:"2024",u:["★ 全面焕新换代","800V","0-100 3.3秒"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["FR限量版","NZP全国开放"]}
+]);
+
+$("Hyundai Ioniq 5","Hyundai","现代Ioniq 5","电动化标杆。",[
+{n:"2022款 首发",y:2022,r:"2022",u:["E-GMP 800V","18分钟10-80%"]},
+{n:"2024款 N性能版",y:2024,r:"2024",u:["★ Ioniq 5 N 650马力","N e-shift模拟换挡"]},
+{n:"2025款 焕新版",y:2025,r:"2025–至今",cur:true,u:["★ 中期改款","续航600km+","快充速度提升"]}
+]);
+$("Kia EV6","Kia","起亚EV6","起亚首款专用纯电车。",[
+{n:"2022款 首发",y:2022,r:"2022",u:["E-GMP 800V","GT版585马力"]},
+{n:"2025款 改款",y:2025,r:"2025–至今",cur:true,u:["中期改款","续航提升"]}
+]);
+$("Volvo EX90","Volvo","沃尔沃EX90","纯电旗舰SUV。",[
+{n:"2024款 首发",y:2024,r:"2024–至今",cur:true,u:["SPA2平台","LiDAR标配","续航600km"]}
+]);
+$("GAC Aion S","GAC","广汽埃安S","纯电轿车销量王。",[
+{n:"2019款",y:2019,r:"2019–2021",u:["GEP 2.0纯电平台"]},
+{n:"2022款 S Plus",y:2022,r:"2022–2024",u:["弹匣电池","续航610km"]},
+{n:"2025款",y:2025,r:"2025–至今",cur:true,u:["改款升级","智驾下放"]}
+]);
+$("Hongqi EH7","Hongqi","红旗EH7","红旗纯电运动轿车。",[
+{n:"2024款 首发",y:2024,r:"2024–至今",cur:true,u:["双电机619马力","0-100 3.5秒"]}
+]);
+
+// ===== Count =====
+document.getElementById('tc').textContent=Object.keys(D).length;
+
+// ===== Search Index =====
+const IDX=new Map();
+function addIdx(ts,k){ts.forEach(t=>{t=t.toLowerCase().trim();if(!t)return;if(!IDX.has(t))IDX.set(t,new Set());IDX.get(t).add(k);});}
+Object.keys(D).forEach(k=>{const c=D[k];const b=B[c.b];addIdx([k,c.cn],k);if(b)addIdx([b.c+c.cn,b.c],k);k.split(' ').forEach(p=>addIdx([p],k));if(b&&c.cn.startsWith(b.c))addIdx([c.cn.slice(b.c.length)],k);});
+const MA={"model y":"Tesla Model Y","modely":"Tesla Model Y","特斯拉y":"Tesla Model Y","model 3":"Tesla Model 3","model3":"Tesla Model 3","cybertruck":"Tesla Cybertruck","赛博":"Tesla Cybertruck","汉":"BYD Han","比亚迪汉":"BYD Han","秦":"BYD Qin Plus","秦plus":"BYD Qin Plus","qin":"BYD Qin Plus","海豹":"BYD Seal","seal":"BYD Seal","宋":"BYD Song Plus","宋plus":"BYD Song Plus","仰望":"BYD Yangwang U8","u8":"BYD Yangwang U8","et5":"NIO ET5","蔚来et5":"NIO ET5","et9":"NIO ET9","蔚来et9":"NIO ET9","p7":"Xpeng P7","小鹏p7":"Xpeng P7","p7+":"Xpeng P7","g6":"Xpeng G6","小鹏g6":"Xpeng G6","mona":"Xpeng Mona M03","m03":"Xpeng Mona M03","l9":"Li Auto L9","理想l9":"Li Auto L9","l7":"Li Auto L7","理想l7":"Li Auto L7","mega":"Li Auto MEGA","001":"Zeekr 001","极氪001":"Zeekr 001","su7":"Xiaomi SU7","小米su7":"Xiaomi SU7","yu7":"Xiaomi YU7","小米yu7":"Xiaomi YU7","m9":"AITO M9","问界m9":"AITO M9","m7":"AITO M7","问界m7":"AITO M7","新m7":"AITO M7","aion":"GAC Aion S","埃安":"GAC Aion S","eh7":"Hongqi EH7","红旗eh7":"Hongqi EH7","ioniq5":"Hyundai Ioniq 5","ioniq 5":"Hyundai Ioniq 5","ev6":"Kia EV6","ex90":"Volvo EX90","凯美瑞":"Toyota Camry","camry":"Toyota Camry","卡罗拉":"Toyota Corolla","corolla":"Toyota Corolla","思域":"Honda Civic","civic":"Honda Civic","3系":"BMW 3 Series","宝马3系":"BMW 3 Series","bmw3":"BMW 3 Series","s级":"Mercedes S-Class","奔驰s":"Mercedes S-Class","大g":"Mercedes G-Class","g级":"Mercedes G-Class","911":"Porsche 911","保时捷911":"Porsche 911","高尔夫":"Volkswagen Golf","golf":"Volkswagen Golf","gti":"Volkswagen Golf","野马":"Ford Mustang","mustang":"Ford Mustang","corvette":"Chevrolet Corvette","克尔维特":"Chevrolet Corvette","c8":"Chevrolet Corvette","gtr":"Nissan GT-R","gt-r":"Nissan GT-R","战神":"Nissan GT-R","supra":"Toyota Supra","牛魔王":"Toyota Supra","陆巡":"Toyota Land Cruiser","land cruiser":"Toyota Land Cruiser","mx5":"Mazda MX-5","mx-5":"Mazda MX-5","miata":"Mazda MX-5","卫士":"Land Rover Defender","defender":"Land Rover Defender","wrx":"Subaru WRX","sti":"Subaru WRX","a4":"Audi A4","a4l":"Audi A4","奥迪a4":"Audi A4","a5":"Audi A4","evo":"Mitsubishi Lancer Evolution","三菱evo":"Mitsubishi Lancer Evolution","进化":"Mitsubishi Lancer Evolution","牧马人":"Jeep Wrangler","wrangler":"Jeep Wrangler","吉姆尼":"Suzuki Jimny","jimny":"Suzuki Jimny","挑战者":"Dodge Challenger","challenger":"Dodge Challenger","mini":"MINI Cooper","cooper":"MINI Cooper","296":"Ferrari 296","f40":"Ferrari F40","250gto":"Ferrari 250 GTO","gto":"Ferrari 250 GTO","countach":"Lamborghini Countach","revuelto":"Lamborghini Revuelto","大牛":"Lamborghini Revuelto","temerario":"Lamborghini Temerario","小牛":"Lamborghini Temerario","750s":"McLaren 750S","欧陆":"Bentley Continental GT","continental":"Bentley Continental GT","spectre":"Rolls-Royce Spectre","db12":"Aston Martin DB","db5":"Aston Martin DB","邦德":"Aston Martin DB","tourbillon":"Bugatti Tourbillon","lucid":"Lucid Air","air":"Lucid Air"};
+Object.entries(MA).forEach(([t,k])=>addIdx([t],k));
+
+// ===== Search =====
+function findMatches(q){const ql=q.toLowerCase().trim();if(!ql)return[];const sc=new Map();if(MA[ql]&&D[MA[ql]])sc.set(MA[ql],100);Object.keys(D).forEach(k=>{if(k.toLowerCase()===ql)sc.set(k,100);});IDX.forEach((keys,term)=>{if(term.includes(ql)||ql.includes(term)){const s=term===ql?90:(term.startsWith(ql)?70:50);keys.forEach(k=>{sc.set(k,Math.max(sc.get(k)||0,s));});}});Object.keys(D).forEach(k=>{if(D[k].cn.includes(q)||D[k].cn.toLowerCase().includes(ql))sc.set(k,Math.max(sc.get(k)||0,80));});return[...sc.entries()].sort((a,b)=>b[1]-a[1]).map(e=>e[0]).slice(0,10);}
+function resolveKey(q){const m=findMatches(q);return m.length>0?m[0]:null;}
+
+// ===== UI (不变) =====
+const si=document.getElementById('si'),sg=document.getElementById('sg'),ra=document.getElementById('ra'),clearBtn=document.getElementById('clearBtn'),goBtn=document.getElementById('goBtn'),la=document.getElementById('logoArea'),sw=document.getElementById('searchWrapper'),ht=document.getElementById('hotTags'),sd=document.getElementById('statsDiv');
+si.addEventListener('input',function(){const v=this.value.trim();clearBtn.classList.toggle('visible',v.length>0);v.length>0?showSug(v):sg.classList.remove('active');});
+si.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();const v=this.value.trim();if(v){sg.classList.remove('active');doSearch(v);}}});
+si.addEventListener('focus',function(){const v=this.value.trim();if(v.length>0)showSug(v);});
+document.addEventListener('click',function(e){if(!e.target.closest('.search-wrapper'))sg.classList.remove('active');});
+clearBtn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();clearSearch();});
+goBtn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();const v=si.value.trim();if(v){sg.classList.remove('active');doSearch(v);}});
+sg.addEventListener('click',function(e){const item=e.target.closest('.sug-item');if(item&&item.dataset.key)go(item.dataset.key);});
+ht.addEventListener('click',function(e){const tag=e.target.closest('.hot-tag');if(tag&&tag.dataset.k)go(tag.dataset.k);});
+
+function showSug(q){const matches=findMatches(q);if(matches.length>0){let html='<div class="sug-header">搜索建议</div>';matches.slice(0,8).forEach(k=>{const c=D[k];const b=B[c.b];html+=`<div class="sug-item" data-key="${esc(k)}"><span class="si">${b?b.f:'🚗'}</span><span class="st">${esc(c.cn)}</span><span class="sb">${esc(b?b.c:c.b)}</span></div>`;});sg.innerHTML=html;sg.classList.add('active');}else{sg.innerHTML=`<div class="sug-item" style="opacity:.4;cursor:default"><span class="si">🔍</span><span class="st">未找到"${esc(q)}"</span></div>`;sg.classList.add('active');}}
+function go(k){si.value=D[k]?D[k].cn:k;clearBtn.classList.add('visible');sg.classList.remove('active');doSearch(k);}
+function doSearch(q){let key=D[q]?q:resolveKey(q);la.classList.add('collapsed');sw.classList.add('collapsed');ht.classList.add('hidden');sd.classList.add('hidden');ra.innerHTML=`<div class="bubble-container"><div class="query-bubble"><div class="bubble">${esc(q)}</div></div></div><div class="bubble-container" id="lb"><div class="response-bubble"><div class="bubble" style="padding:0"><div class="loading-dots"><span></span><span></span><span></span></div></div></div></div>`;setTimeout(()=>{const el=document.getElementById('lb');if(el)el.remove();if(key&&D[key])showResult(key);else showNR(q);},500);}
+function showResult(key){const c=D[key];const b=B[c.b];const sorted=[...c.g].reverse();let gh=sorted.map((g,i)=>{let bd='old',bt='已停产';if(g.cur){bd='cur';bt='当前在售';}if(g.upcoming){bd='upcoming';bt='即将推出';}return`<div class="gen-item" style="animation:bubbleIn .4s ${.06*i}s both"><div class="gen-top"><span class="gen-badge ${bd}">${bt}</span><span class="gen-year">${g.y}</span><span class="gen-yr">${g.r}</span></div><div class="gen-nm">${esc(g.n)}</div><div class="gen-updates">${g.u.map(u=>`<div class="upd"><div class="upd-dot"></div><span>${esc(u)}</span></div>`).join('')}</div></div>`;}).join('');const bn=b?`${b.f} ${b.c} ${c.b}`:c.b;const lk=b?`<div class="brand-link"><span class="bl-icon">🌐</span><a href="${b.u}" target="_blank" rel="noopener">${bn} 官网 → ${b.u}</a></div>`:'';ra.innerHTML+=`<div class="bubble-container" style="animation:bubbleIn .5s both"><div class="response-bubble"><div class="bubble"><div class="car-header"><div class="car-name">${esc(c.cn)}</div><div class="car-brand">${esc(bn)}</div><div class="car-summary">${esc(c.s)}</div></div><div class="timeline">${gh}</div>${lk}</div></div></div>`;setTimeout(()=>ra.scrollIntoView({behavior:'smooth',block:'start'}),200);}
+function showNR(q){ra.innerHTML+=`<div class="bubble-container no-result" style="animation:bubbleIn .5s both"><div class="response-bubble"><div class="bubble"><div class="nr-icon">🔍</div><div class="nr-text">未找到"${esc(q)}"</div><div class="nr-hint">试试：911、思域、Model Y、比亚迪汉、Golf、GT-R、Corvette...</div></div></div></div>`;}
+function clearSearch(){si.value='';clearBtn.classList.remove('visible');sg.classList.remove('active');ra.innerHTML='';la.classList.remove('collapsed');sw.classList.remove('collapsed');ht.classList.remove('hidden');sd.classList.remove('hidden');si.focus();}
+function esc(t){return t?String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'):''}
+</script>
+</body>
+</html>
